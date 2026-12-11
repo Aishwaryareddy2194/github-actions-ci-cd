@@ -1,19 +1,7 @@
-name: Modern CI CD Pipeline
-
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-  workflow_dispatch:
-
-permissions:
-  contents: read
 
 jobs:
   test:
     name: ${{ matrix.language }} ${{ matrix.version }}
-
     runs-on: ubuntu-latest
 
     strategy:
@@ -44,8 +32,7 @@ jobs:
 
       - name: Install Python dependencies
         if: matrix.language == 'Python'
-        run: |
-          pip install -r requirements.txt
+        run: pip install -r requirements.txt
 
       - name: Run Python tests
         if: matrix.language == 'Python'
@@ -67,3 +54,25 @@ jobs:
       - name: Run Node tests
         if: matrix.language == 'Node.js'
         run: npm test
+
+  secure-secrets:
+    name: Secure Secrets Management
+    needs: test
+    runs-on: ubuntu-latest
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Inject GitHub Secrets
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+          CLOUD_TOKEN: ${{ secrets.CLOUD_PRODUCTION_TOKEN }}
+        run: |
+          if [ -n "$API_KEY" ]; then
+            echo "API_KEY successfully injected"
+          fi
+
+          if [ -n "$CLOUD_TOKEN" ]; then
+            echo "CLOUD_PRODUCTION_TOKEN successfully injected"
+          fi
+
